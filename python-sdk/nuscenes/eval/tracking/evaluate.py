@@ -57,7 +57,8 @@ class TrackingEval:
                  nusc_version: str,
                  nusc_dataroot: str,
                  verbose: bool = True,
-                 render_classes: List[str] = None):
+                 render_classes: List[str] = None,
+                 interpolate_predictions: bool = True):
         """
         Initialize a TrackingEval object.
         :param config: A TrackingConfig object.
@@ -68,6 +69,10 @@ class TrackingEval:
         :param nusc_dataroot: Path of the nuScenes dataset on disk.
         :param verbose: Whether to print to stdout.
         :param render_classes: Classes to render to disk or None.
+        :param interpolate_predictions: Whether to fill gaps in predicted tracks with linearly interpolated boxes before
+            scoring (default: True, the official benchmark setting). Ground-truth tracks are always interpolated.
+            Set to False to score only the boxes a tracker submitted, e.g. to report results for online trackers
+            without the evaluator's post-hoc gap filling. Results with False are not comparable to the leaderboard.
         """
         self.cfg = config
         self.result_path = result_path
@@ -124,7 +129,7 @@ class TrackingEval:
 
         # Convert boxes to tracks format.
         self.tracks_gt = create_tracks(gt_boxes, nusc, self.eval_set, gt=True)
-        self.tracks_pred = create_tracks(pred_boxes, nusc, self.eval_set, gt=False)
+        self.tracks_pred = create_tracks(pred_boxes, nusc, self.eval_set, gt=False, interpolate=interpolate_predictions)
 
     def evaluate(self) -> Tuple[TrackingMetrics, TrackingMetricDataList]:
         """
@@ -268,6 +273,10 @@ if __name__ == "__main__":
                         help='Whether to print to stdout.')
     parser.add_argument('--render_classes', type=str, default='', nargs='+',
                         help='For which classes we render tracking results to disk.')
+    parser.add_argument('--interpolate_predictions', type=int, default=1,
+                        help='Whether to fill gaps in predicted tracks with interpolated boxes before scoring (1, the '
+                             'official setting) or to score only the submitted boxes (0). Ground truth is always '
+                             'interpolated.')
     args = parser.parse_args()
 
     result_path_ = os.path.expanduser(args.result_path)
@@ -279,6 +288,7 @@ if __name__ == "__main__":
     render_curves_ = bool(args.render_curves)
     verbose_ = bool(args.verbose)
     render_classes_ = args.render_classes
+    interpolate_predictions_ = bool(args.interpolate_predictions)
 
     if config_path == '':
         cfg_ = config_factory('tracking_nips_2019')
@@ -288,5 +298,5 @@ if __name__ == "__main__":
 
     nusc_eval = TrackingEval(config=cfg_, result_path=result_path_, eval_set=eval_set_, output_dir=output_dir_,
                              nusc_version=version_, nusc_dataroot=dataroot_, verbose=verbose_,
-                             render_classes=render_classes_)
+                             render_classes=render_classes_, interpolate_predictions=interpolate_predictions_)
     nusc_eval.main(render_curves=render_curves_)
