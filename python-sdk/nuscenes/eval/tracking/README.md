@@ -224,6 +224,10 @@ Before running the evaluation code the following pre-processing is done on the d
 * All bikes and motorcycle boxes (GT and prediction) that fall inside a bike-rack are removed. The reason is that we do not annotate bikes inside bike-racks.  
 * All boxes (GT) without lidar or radar points in them are removed. The reason is that we can not guarantee that they are actually visible in the frame. We do not filter the predicted boxes based on number of points.
 * To avoid excessive track fragmentation from lidar/radar point filtering, we linearly interpolate GT and predicted tracks.
+  Interpolating predicted tracks fills a gap only once the detection that ends it is known, which an online tracker does
+  not have at run time. To score only the boxes a tracker submitted, pass `--interpolate_predictions 0` to `evaluate.py`
+  (or `interpolate_predictions=False` to `TrackingEval`); ground truth is still interpolated. This is not the official
+  setting and is not comparable to the leaderboard.
 
 ### Matching criterion
 For all metrics, we define a match by thresholding the 2D center distance on the ground plane rather than Intersection Over Union (IOU) based affinities.

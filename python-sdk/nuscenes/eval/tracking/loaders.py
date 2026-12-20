@@ -92,8 +92,8 @@ def interpolate_tracks(tracks_by_timestamp: DefaultDict[int, List[TrackingBox]])
     return tracks_by_timestamp
 
 
-def create_tracks(all_boxes: EvalBoxes, nusc: NuScenes, eval_split: str, gt: bool) \
-        -> Dict[str, Dict[int, List[TrackingBox]]]:
+def create_tracks(all_boxes: EvalBoxes, nusc: NuScenes, eval_split: str, gt: bool,
+                  interpolate: bool = True) -> Dict[str, Dict[int, List[TrackingBox]]]:
     """
     Returns all tracks for all scenes. Samples within a track are sorted in chronological order.
     This can be applied either to GT or predictions.
@@ -101,6 +101,8 @@ def create_tracks(all_boxes: EvalBoxes, nusc: NuScenes, eval_split: str, gt: boo
     :param nusc: The NuScenes instance to load the sample information from.
     :param eval_split: The evaluation split for which we create tracks.
     :param gt: Whether we are creating tracks for GT or predictions
+    :param interpolate: Whether to fill the gaps of each track with linearly interpolated boxes (default: True, the
+        official setting). Disabling it for predictions scores only the boxes a tracker actually submitted.
     :return: The tracks.
     """
     # Only keep samples from this split.
@@ -161,7 +163,8 @@ def create_tracks(all_boxes: EvalBoxes, nusc: NuScenes, eval_split: str, gt: boo
 
     # Interpolate GT and predicted tracks.
     for scene_token in tracks.keys():
-        tracks[scene_token] = interpolate_tracks(tracks[scene_token])
+        if interpolate:
+            tracks[scene_token] = interpolate_tracks(tracks[scene_token])
 
         if not gt:
             # Make sure predictions are sorted in in time. (Always true for GT).
