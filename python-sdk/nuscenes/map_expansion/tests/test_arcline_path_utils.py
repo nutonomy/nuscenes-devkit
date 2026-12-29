@@ -120,7 +120,23 @@ class TestUtils(unittest.TestCase):
 
         pose_2, s_2 = arcline_path_utils.project_pose_to_lane(end_pose_2, self.curved_lane)
         np.testing.assert_allclose(np.array(pose_2[:2]).astype('int'), np.array([380, 1100]))
-        self.assertTrue(abs(s_2 - 44) <= 0.5)
+        self.assertTrue(abs(s_2 - 43.33) <= 0.5)  # Arc length to (380.75, 1100.65), measured at 1 cm resolution.
+
+    def test_project_pose_distance_along_multi_path_lane(self):
+
+        straight_length = sum(self.straight_path['segment_length'])
+        lane_length = arcline_path_utils.length_of_lane(self.curved_lane)
+
+        for resolution in [0.5, 2, 5]:
+            # The start of the second path is straight_length along the lane.
+            _, s = arcline_path_utils.project_pose_to_lane(self.left_path['start_pose'], self.curved_lane,
+                                                           resolution_meters=resolution)
+            self.assertAlmostEqual(s, straight_length)
+
+            # The end of the lane is lane_length along it, never past it.
+            _, s = arcline_path_utils.project_pose_to_lane(self.left_path['end_pose'], self.curved_lane,
+                                                           resolution_meters=resolution)
+            self.assertAlmostEqual(s, lane_length)
 
     def test_get_curvature_straight_lane(self):
 
