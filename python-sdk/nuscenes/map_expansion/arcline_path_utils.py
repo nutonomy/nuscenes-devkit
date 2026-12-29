@@ -229,13 +229,24 @@ def project_pose_to_lane(pose: Pose, lane: List[ArcLinePath], resolution_meters:
     :return: Tuple of the closest pose and the distance along the lane
     """
 
-    discretized_lane = discretize_lane(lane, resolution_meters=resolution_meters)
+    discretized_lane = []
+    distances = []
+    path_start = 0.0
+    for path in lane:
+        poses = discretize(path, resolution_meters)
+        path_length = sum(path['segment_length'])
+        # discretize() spaces the poses evenly over the path, including both end points, so the actual step
+        # differs from resolution_meters, and the last pose of a path repeats as the first pose of the next one.
+        step = path_length / (len(poses) - 1)
+        discretized_lane.extend(poses)
+        distances.extend(path_start + i * step for i in range(len(poses)))
+        path_start += path_length
 
     xy_points = np.array(discretized_lane)[:, :2]
     closest_pose_index = np.linalg.norm(xy_points - pose[:2], axis=1).argmin()
 
     closest_pose = discretized_lane[closest_pose_index]
-    distance_along_lane = closest_pose_index * resolution_meters
+    distance_along_lane = distances[closest_pose_index]
     return closest_pose, distance_along_lane
 
 
